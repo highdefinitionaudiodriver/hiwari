@@ -36,6 +36,12 @@
         <p class="hint">あしたになると、まいつき払うものの1日分が自動でへります。<br />のこったお金は、あしたにくりこされます。</p>
       </div>
 
+      <div class="card card--due" id="due-card" hidden>
+        <h2>🧾 きょう払うもの</h2>
+        <p class="hint">よけてきたお金で払えます。払ったらボタンを押してください。</p>
+        <ul id="due-list" class="due-list"></ul>
+      </div>
+
       <div class="card" id="reserve-card">
         <h2>きょうの「よける」</h2>
         <p>まいつき払うもののために、きょうは <strong id="reserve-amount">0円</strong> をよけます。</p>
@@ -84,6 +90,26 @@
         <h2>登録ずみ</h2>
         <ul id="fc-list" class="fc-list"></ul>
         <p class="total" id="fc-total"></p>
+      </div>
+      <div class="card">
+        <h2>払込書を登録</h2>
+        <p class="hint">コンビニ払いの紙(国保・住民税・電気代など)。支払期日までの残り日数で割って、毎日すこしずつよけます。</p>
+        <div class="grid">
+          <div class="field">
+            <label for="bill-name">なまえ</label>
+            <input id="bill-name" type="text" placeholder="例: 国保 第2期" />
+          </div>
+          <div class="field">
+            <label for="bill-amount">金額(円)</label>
+            <input id="bill-amount" type="number" inputmode="numeric" min="0" step="100" placeholder="例: 12400" />
+          </div>
+          <div class="field">
+            <label for="bill-due">支払期日</label>
+            <input id="bill-due" type="date" />
+          </div>
+        </div>
+        <button id="bill-add" class="btn btn--primary">追加する</button>
+        <ul id="bill-list" class="fc-list"></ul>
       </div>
       <div class="card card--danger">
         <h2>データを消す</h2>

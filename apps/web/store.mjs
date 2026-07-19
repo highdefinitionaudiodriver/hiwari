@@ -8,6 +8,7 @@ export function load() {
     const raw = localStorage.getItem(KEY);
     if (!raw) return newState(dateKey());
     const state = JSON.parse(raw);
+    if (!state.bills) state.bills = []; // 旧バージョンの保存データを補完
     return rollover(state, dateKey());
   } catch {
     return newState(dateKey());

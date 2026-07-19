@@ -1,10 +1,14 @@
 import {
+  addBill,
   addFixedCost,
   addIncome,
   addSpend,
   dailyReserve,
+  daysBetween,
   markReserved,
+  payBill,
   perItemDaily,
+  removeBill,
   removeFixedCost,
   summarize,
   undoLast,
@@ -45,13 +49,32 @@ function render() {
   reserveBtn.disabled = s.reservedToday || s.reserve === 0;
   reserveBtn.textContent = s.reservedToday ? 'きょうは よけた ✓' : 'よけた ✓';
   $('#streak').textContent = s.streak > 0 ? `🔥 ${s.streak}日 つづいています` : '';
-  $('#reserve-card').hidden = state.fixedCosts.length === 0;
+  $('#reserve-card').hidden = s.reserve === 0;
+
+  const dueCard = $('#due-card');
+  dueCard.hidden = s.dueBills.length === 0;
+  const dueList = $('#due-list');
+  dueList.innerHTML = '';
+  for (const b of s.dueBills) {
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    span.textContent = `${b.name} ${yen(b.amount)}円(よけた分 ${yen(b.saved)}円)`;
+    const pay = document.createElement('button');
+    pay.className = 'btn btn--small';
+    pay.textContent = '払った ✓';
+    pay.addEventListener('click', () => {
+      state = payBill(state, b.id);
+      commit();
+    });
+    li.append(span, pay);
+    dueList.appendChild(li);
+  }
 
   const logEl = $('#log');
   logEl.innerHTML = '';
   for (const e of state.log.slice(0, 10)) {
     const li = document.createElement('li');
-    const label = { income: '＋ 入った', spend: '− つかった', reserve: '📦 よけた' }[e.type];
+    const label = { income: '＋ 入った', spend: '− つかった', reserve: '📦 よけた', bill: '🧾 払った' }[e.type];
     li.textContent = `${e.date} ${label} ${yen(e.amount)}円`;
     logEl.appendChild(li);
   }
@@ -77,6 +100,29 @@ function render() {
     state.fixedCosts.length === 0
       ? 'まだ登録がありません。まずは家賃から登録してみてください。'
       : `合計: 1日あたり ${yen(dailyReserve(state.fixedCosts))}円 よけます`;
+
+  const billList = $('#bill-list');
+  billList.innerHTML = '';
+  for (const b of state.bills) {
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    const left = daysBetween(state.lastDate, b.dueDate);
+    const status =
+      left <= 0
+        ? 'きょうが支払日'
+        : `あと${left}日 → 1日${yen(b.chargedToday || 0)}円`;
+    span.textContent = `${b.name} ${yen(b.amount)}円(${status}・よけた分 ${yen(b.saved)}円)`;
+    const del = document.createElement('button');
+    del.className = 'btn btn--ghost btn--small';
+    del.textContent = '削除';
+    del.setAttribute('aria-label', `${b.name}を削除`);
+    del.addEventListener('click', () => {
+      state = removeBill(state, b.id);
+      commit();
+    });
+    li.append(span, del);
+    billList.appendChild(li);
+  }
 }
 
 function commit() {
@@ -110,6 +156,18 @@ $('#fc-add').addEventListener('click', () => {
   state = addFixedCost(state, name, amount);
   $('#fc-name').value = '';
   $('#fc-amount').value = '';
+  commit();
+});
+
+$('#bill-add').addEventListener('click', () => {
+  const name = $('#bill-name').value.trim();
+  const amount = Math.floor(Number($('#bill-amount').value));
+  const due = $('#bill-due').value; // YYYY-MM-DD
+  if (!name || !(amount > 0) || !due) return;
+  state = addBill(state, name, amount, due);
+  $('#bill-name').value = '';
+  $('#bill-amount').value = '';
+  $('#bill-due').value = '';
   commit();
 });
 

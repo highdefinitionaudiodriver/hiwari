@@ -93,6 +93,13 @@ main { max-width: 560px; margin: 0 auto; padding: 16px; }
 .log li { border-top: 1px dashed var(--line); padding: 6px 2px; font-variant-numeric: tabular-nums; }
 .log:empty { display: none; }
 
+.card--due { border-color: var(--good); background: #f1faf3; }
+.due-list { list-style: none; margin: 0; padding: 0; }
+.due-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  border-bottom: 1px dashed var(--line); padding: 8px 2px;
+}
+
 .fc-list { list-style: none; margin: 0; padding: 0; }
 .fc-list li {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;

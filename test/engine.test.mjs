@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  addBill,
+  addDaysKey,
+  billDaily,
+  payBill,
+  removeBill,
   perItemDaily,
   dailyReserve,
   daysBetween,
@@ -145,6 +150,78 @@ test('固定費の追加と削除', () => {
   assert.equal(s.fixedCosts[0].name, 'スマホ');
   assert.equal(addFixedCost(s, '', 100), s);
   assert.equal(addFixedCost(s, 'x', 0), s);
+});
+
+test('addDaysKey: 月またぎ・年またぎ', () => {
+  assert.equal(addDaysKey('2026-07-31', 1), '2026-08-01');
+  assert.equal(addDaysKey('2026-12-31', 1), '2027-01-01');
+});
+
+test('addBill: 登録当日から日割り(残額÷残り日数・今日を含む)', () => {
+  let s = newState('2026-07-19');
+  s = addBill(s, '国保', 10000, '2026-07-22'); // 残り4日
+  assert.equal(s.bills[0].saved, 2500);
+  assert.equal(s.balance, -2500);
+});
+
+test('addBill: 期日が過去なら登録されない', () => {
+  let s = newState('2026-07-19');
+  assert.equal(addBill(s, 'x', 1000, '2026-07-18'), s);
+});
+
+test('払込書: 期日ちょうどに端数含めて貯まりきる', () => {
+  let s = newState('2026-07-19');
+  s = addBill(s, '国保', 10001, '2026-07-22'); // 4日で 2501+2500+2500+2500
+  s = rollover(s, '2026-07-20');
+  s = rollover(s, '2026-07-21');
+  s = rollover(s, '2026-07-22');
+  assert.equal(s.bills[0].saved, 10001);
+  assert.equal(s.balance, -10001);
+  assert.equal(billDaily(s.bills[0], '2026-07-22'), 0); // もうよけない
+  const sum = summarize(s);
+  assert.equal(sum.dueBills.length, 1); // きょうが支払日
+});
+
+test('払込書: 数日開かなくても期日までに貯まる', () => {
+  let s = newState('2026-07-19');
+  s = addBill(s, '住民税', 12400, '2026-07-25');
+  s = rollover(s, '2026-07-25'); // 6日ぶり
+  assert.equal(s.bills[0].saved, 12400);
+});
+
+test('payBill: 貯まった分で払えば残高は変わらない', () => {
+  let s = newState('2026-07-19');
+  s = addIncome(s, 20000);
+  s = addBill(s, '国保', 10000, '2026-07-22');
+  s = rollover(s, '2026-07-22');
+  const before = s.balance;
+  s = payBill(s, s.bills[0].id);
+  assert.equal(s.balance, before);
+  assert.equal(s.bills.length, 0);
+  assert.equal(s.log[0].type, 'bill');
+});
+
+test('payBill: 期日前に払うと不足分だけ残高から出る', () => {
+  let s = newState('2026-07-19');
+  s = addIncome(s, 20000);
+  s = addBill(s, '国保', 10000, '2026-07-22'); // 当日分2500のみ退避済み
+  s = payBill(s, s.bills[0].id);
+  assert.equal(s.balance, 20000 - 10000); // 合計でちょうど満額が出ている
+});
+
+test('removeBill: よけてあった分は残高に戻る', () => {
+  let s = newState('2026-07-19');
+  s = addBill(s, '国保', 10000, '2026-07-22');
+  s = removeBill(s, s.bills[0].id);
+  assert.equal(s.balance, 0);
+  assert.equal(s.bills.length, 0);
+});
+
+test('summarize: 今日のよけ額は固定費+払込書の合計', () => {
+  let s = newState('2026-07-19');
+  s = addFixedCost(s, '家賃', 34000);         // 1日1118
+  s = addBill(s, '国保', 10000, '2026-07-22'); // 今日2500
+  assert.equal(summarize(s).reserve, 1118 + 2500);
 });
 
 test('log: 最大50件に丸められる', () => {

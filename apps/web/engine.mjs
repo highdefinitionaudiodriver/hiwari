@@ -29,13 +29,34 @@ export function daysBetween(aKey, bKey) {
   return Math.round((b - a) / 86400000);
 }
 
+/** 日付キーにn日足す */
+export function addDaysKey(key, n) {
+  const [y, m, d] = key.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + n, 12));
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${dt.getUTCFullYear()}-${mm}-${dd}`;
+}
+
+/**
+ * 払込書(期日型)の今日よける額。残額を期日までの残り日数(今日を含む)で割る。
+ * 期日を過ぎていれば残額全部。貯まりきっていれば0。
+ */
+export function billDaily(bill, todayKey) {
+  const remaining = bill.amount - bill.saved;
+  if (remaining <= 0) return 0;
+  const daysLeft = Math.max(1, daysBetween(todayKey, bill.dueDate) + 1);
+  return Math.ceil(remaining / daysLeft);
+}
+
 /** 初期状態 */
 export function newState(todayKey) {
   return {
     version: 1,
     fixedCosts: [],   // [{id, name, amount}]
+    bills: [],        // 払込書 [{id, name, amount, dueDate, saved, chargedToday}]
     balance: 0,       // 自由に使えるお金(今日の退避分は差し引き済み)。負なら退避不足
-    chargedToday: 0,  // 今日の分としてすでに残高から差し引いた退避額
+    chargedToday: 0,  // 今日の分としてすでに残高から差し引いた退避額(固定費分)
     lastDate: todayKey,
     reservedToday: false, // 今日の「よけた」チェック
     streak: 0,        // よけた連続日数
@@ -61,13 +82,28 @@ export function rollover(state, todayKey) {
   const days = daysBetween(state.lastDate, todayKey);
   if (days <= 0) return state;
   const reserve = dailyReserve(state.fixedCosts);
-  const next = { ...state };
-  next.balance = state.balance - reserve * days;
-  next.chargedToday = reserve;
-  if (!state.reservedToday || days > 1) next.streak = 0;
-  next.reservedToday = false;
-  next.lastDate = todayKey;
-  return next;
+  let balance = state.balance;
+  const bills = (state.bills || []).map((b) => ({ ...b }));
+  let dayKey = state.lastDate;
+  for (let i = 0; i < days; i++) {
+    dayKey = addDaysKey(dayKey, 1);
+    balance -= reserve;
+    for (const b of bills) {
+      const share = billDaily(b, dayKey);
+      b.saved += share;
+      b.chargedToday = share;
+      balance -= share;
+    }
+  }
+  return {
+    ...state,
+    balance,
+    bills,
+    chargedToday: reserve,
+    streak: !state.reservedToday || days > 1 ? 0 : state.streak,
+    reservedToday: false,
+    lastDate: todayKey,
+  };
 }
 
 /** 入金(スキマバイトの日給など) */
@@ -122,13 +158,58 @@ export function removeFixedCost(state, id) {
   return syncCharge({ ...state, fixedCosts: state.fixedCosts.filter((c) => c.id !== id) });
 }
 
+/** 払込書を登録。登録した当日から日割りが始まる。期日が過去なら登録しない。 */
+export function addBill(state, name, amount, dueDate) {
+  if (!name || !Number.isFinite(amount) || amount <= 0) return state;
+  if (typeof dueDate !== 'string' || daysBetween(state.lastDate, dueDate) < 0) return state;
+  const id = `bill-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const bill = { id, name, amount, dueDate, saved: 0, chargedToday: 0 };
+  const share = billDaily(bill, state.lastDate);
+  bill.saved = share;
+  bill.chargedToday = share;
+  return {
+    ...state,
+    balance: state.balance - share,
+    bills: (state.bills || []).concat(bill),
+  };
+}
+
+/** 払込書の取り消し。よけてあった分は残高に戻る。 */
+export function removeBill(state, id) {
+  const bill = (state.bills || []).find((b) => b.id === id);
+  if (!bill) return state;
+  return {
+    ...state,
+    balance: state.balance + bill.saved,
+    bills: state.bills.filter((b) => b.id !== id),
+  };
+}
+
+/**
+ * 「払った ✓」。よけてあった分はそのまま支払いに消える。
+ * 期日前に払う場合、まだよけていない残額は今日の残高から出る。
+ */
+export function payBill(state, id) {
+  const bill = (state.bills || []).find((b) => b.id === id);
+  if (!bill) return state;
+  const shortfall = Math.max(0, bill.amount - bill.saved);
+  return {
+    ...state,
+    balance: state.balance - shortfall,
+    bills: state.bills.filter((b) => b.id !== id),
+    log: pushLog(state, { type: 'bill', amount: bill.amount }),
+  };
+}
+
 /** 画面表示用のまとめ */
 export function summarize(state) {
-  const reserve = dailyReserve(state.fixedCosts);
+  const bills = state.bills || [];
+  const billsToday = bills.reduce((sum, b) => sum + (b.chargedToday || 0), 0);
   return {
-    reserve,                                   // 今日よけておく額
+    reserve: dailyReserve(state.fixedCosts) + billsToday, // 今日よけておく額(固定費+払込書)
     allowance: Math.max(0, state.balance),     // 今日つかえるお金(大きく出す数字)
     deficit: state.balance < 0 ? -state.balance : 0, // 退避不足額
+    dueBills: bills.filter((b) => daysBetween(state.lastDate, b.dueDate) <= 0), // 支払日が来た払込書
     streak: state.streak,
     reservedToday: state.reservedToday,
   };
