@@ -1,0 +1,13 @@
+{
+  "name": "ヒワリ — きょう使えるお金だけ見る",
+  "short_name": "ヒワリ",
+  "description": "月払いを日割りで毎日よけて、「きょう使えるお金」ひとつだけを表示する家計アプリ。",
+  "lang": "ja",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f2f2f2",
+  "theme_color": "#0017c1",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

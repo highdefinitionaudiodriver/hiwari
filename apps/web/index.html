@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ヒワリ — きょう使えるお金だけ見る</title>
+  <meta name="description" content="家賃などの月払いを日割りで毎日よけて、「きょう使えるお金」ひとつだけを表示する家計アプリ。" />
+  <meta name="theme-color" content="#0017c1" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./dads-fonts.css" />
+  <link rel="stylesheet" href="./dads-tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a href="#main" class="skip-link">本文へスキップ</a>
+
+  <header class="app-bar">
+    <h1>🌱 ヒワリ <span class="chip">プロトタイプ</span></h1>
+    <p class="sub">月払いを日割りでよけて、「きょう使えるお金」だけ見る</p>
+  </header>
+
+  <nav class="tabbar" aria-label="画面の切りかえ">
+    <button data-tab="today" class="active" aria-selected="true">☀️ きょう</button>
+    <button data-tab="fixed" aria-selected="false">🏠 まいつき払うもの</button>
+    <button data-tab="about" aria-selected="false">❓ つかいかた</button>
+  </nav>
+
+  <main id="main">
+    <!-- ============ きょう ============ -->
+    <section data-panel="today">
+      <div class="card card--hero">
+        <p class="hero-label">きょう つかえるお金</p>
+        <p class="hero-amount" id="allowance" aria-live="polite">0<span class="yen">円</span></p>
+        <p class="hero-deficit" id="deficit" hidden></p>
+        <p class="hint">あしたになると、まいつき払うものの1日分が自動でへります。<br />のこったお金は、あしたにくりこされます。</p>
+      </div>
+
+      <div class="card" id="reserve-card">
+        <h2>きょうの「よける」</h2>
+        <p>まいつき払うもののために、きょうは <strong id="reserve-amount">0円</strong> をよけます。</p>
+        <p class="hint">銀行アプリで、家賃用の口座(目的別口座など)へうつしてから、ボタンを押してください。</p>
+        <button id="reserve-btn" class="btn btn--primary">よけた ✓</button>
+        <p class="streak" id="streak" aria-live="polite"></p>
+      </div>
+
+      <div class="card">
+        <h2>お金のうごき</h2>
+        <div class="grid">
+          <div class="field">
+            <label for="income-amount">お金が入った(円)</label>
+            <input id="income-amount" type="number" inputmode="numeric" min="0" step="100" placeholder="例: 8000" />
+            <button id="income-btn" class="btn">＋ 入った</button>
+          </div>
+          <div class="field">
+            <label for="spend-amount">つかった(円)</label>
+            <input id="spend-amount" type="number" inputmode="numeric" min="0" step="100" placeholder="例: 650" />
+            <button id="spend-btn" class="btn">− つかった</button>
+          </div>
+        </div>
+        <button id="undo-btn" class="btn btn--ghost">↩ さいごの1件を取り消す</button>
+        <ul id="log" class="log" aria-label="さいきんの記録"></ul>
+      </div>
+    </section>
+
+    <!-- ============ まいつき払うもの ============ -->
+    <section data-panel="fixed" hidden>
+      <div class="card">
+        <h2>まいつき払うものを登録</h2>
+        <p class="hint">家賃・スマホ代・電気代など。1日あたりに直した金額を、毎日よけていきます。</p>
+        <div class="grid">
+          <div class="field">
+            <label for="fc-name">なまえ</label>
+            <input id="fc-name" type="text" placeholder="例: 家賃" />
+          </div>
+          <div class="field">
+            <label for="fc-amount">月の金額(円)</label>
+            <input id="fc-amount" type="number" inputmode="numeric" min="0" step="1000" placeholder="例: 34000" />
+          </div>
+        </div>
+        <button id="fc-add" class="btn btn--primary">追加する</button>
+      </div>
+      <div class="card">
+        <h2>登録ずみ</h2>
+        <ul id="fc-list" class="fc-list"></ul>
+        <p class="total" id="fc-total"></p>
+      </div>
+      <div class="card card--danger">
+        <h2>データを消す</h2>
+        <p class="hint">この端末に保存されたヒワリのデータをすべて消します。もとにもどせません。</p>
+        <button id="reset-btn" class="btn btn--danger">すべて消す</button>
+      </div>
+    </section>
+
+    <!-- ============ つかいかた ============ -->
+    <section data-panel="about" hidden>
+      <div class="card card--info">
+        <h2>ヒワリのかんがえかた</h2>
+        <p>給料もバイト代も「その日」に入るのに、家賃や請求は「月」でやってくる。
+          月の計画が苦手でも、<strong>1日ずつなら、なんとかなる。</strong></p>
+        <ol class="steps">
+          <li>まいつき払うものを登録すると、<strong>1日あたりの金額</strong>に直します(例: 家賃34,000円 → 1日1,118円)。</li>
+          <li>毎日その分を、自分の銀行の家賃用口座へ<strong>よける</strong>。</li>
+          <li>のこりが<strong>「きょう つかえるお金」</strong>。これだけ見ればOK。</li>
+        </ol>
+        <p>つかいすぎた日があっても、あしたリセット。1日ずつやり直せます。</p>
+      </div>
+      <div class="disclaimer" role="note">
+        ⚠️ ヒワリは<strong>計算・表示のためのツール</strong>です。お金をあずかったり、動かしたり、投資のアドバイスをしたりはしません。
+        実際の振替は、ご自身の銀行アプリで行ってください。データはこの端末の中にだけ保存され、外部には送信されません。
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>ヒワリ v0.1 プロトタイプ — 当事者発・日次ファースト家計ツール</p>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

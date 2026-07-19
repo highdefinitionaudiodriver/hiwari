@@ -1,0 +1,111 @@
+/* ヒワリ — DADSデザイントークン上のスタイル。 */
+:root {
+  --bg: var(--color-neutral-solid-gray-50, #f2f2f2);
+  --fg: var(--color-neutral-solid-gray-900, #1a1a1c);
+  --muted: var(--color-neutral-solid-gray-600, #5a5a5e);
+  --line: var(--color-neutral-solid-gray-300, #d6d6da);
+  --key: var(--color-key-800, #003580);
+  --key-weak: var(--color-key-100, #e8f1fb);
+  --good: #1f7a3d;
+  --bad: #b3261e;
+  --warn: #9a6b00;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Noto Sans JP', system-ui, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+  line-height: 1.7;
+}
+
+.skip-link { position: absolute; left: -999px; }
+.skip-link:focus {
+  left: 8px; top: 8px; z-index: 10; background: #fff; padding: 8px 12px; border-radius: 8px;
+}
+
+.app-bar { background: var(--key); color: #fff; padding: 20px 16px; }
+.app-bar h1 { margin: 0; font-size: 1.4rem; }
+.app-bar .sub { margin: 4px 0 0; opacity: .9; font-size: .9rem; }
+.chip {
+  font-size: .65rem; background: rgba(255,255,255,.2); padding: 2px 8px; border-radius: 999px; vertical-align: middle;
+}
+
+.tabbar {
+  display: flex; gap: 4px; padding: 12px 16px 0; background: var(--bg);
+  position: sticky; top: 0; z-index: 5;
+}
+.tabbar button {
+  flex: 0 1 auto; border: 1px solid var(--line); border-bottom: none;
+  background: #fff; color: var(--muted);
+  padding: 10px 14px; border-radius: 10px 10px 0 0; font-size: .95rem; cursor: pointer;
+}
+.tabbar button.active { color: var(--key); font-weight: 700; border-color: var(--key); }
+
+main { max-width: 560px; margin: 0 auto; padding: 16px; }
+
+.card {
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  padding: 18px; margin-bottom: 16px;
+}
+.card h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.card--info { background: var(--key-weak); border-color: var(--key); }
+.card--danger { border-color: var(--bad); }
+.hint { color: var(--muted); font-size: .85rem; }
+
+/* きょうの金額(主役) */
+.card--hero { text-align: center; border-color: var(--key); }
+.hero-label { margin: 0; font-size: 1rem; color: var(--muted); font-weight: 700; }
+.hero-amount {
+  margin: 4px 0; font-size: 3.4rem; font-weight: 700; color: var(--key);
+  font-variant-numeric: tabular-nums; line-height: 1.2; overflow-wrap: anywhere;
+}
+.hero-amount .yen { font-size: 1.4rem; margin-left: 4px; }
+.hero-deficit { margin: 0 0 6px; color: var(--bad); font-weight: 700; }
+
+.streak { margin: 10px 0 0; font-weight: 700; color: var(--good); }
+.streak:empty { display: none; }
+
+.field { margin: 12px 0; }
+.field label { display: block; font-size: .9rem; margin-bottom: 4px; }
+.field input {
+  width: 100%; padding: 10px 12px; font-size: 1rem;
+  border: 1px solid var(--line); border-radius: 8px; font-family: inherit;
+}
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+@media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+
+.btn {
+  margin-top: 8px; background: var(--key); color: #fff; border: none;
+  padding: 12px 24px; font-size: 1rem; border-radius: 999px; cursor: pointer; font-weight: 700;
+}
+.btn:hover { filter: brightness(1.1); }
+.btn:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+.btn:disabled { background: var(--line); color: var(--muted); cursor: default; filter: none; }
+.btn--primary { width: 100%; padding: 14px 24px; font-size: 1.1rem; }
+.btn--ghost { background: #fff; color: var(--key); border: 1px solid var(--key); }
+.btn--danger { background: var(--bad); }
+.btn--small { padding: 6px 14px; font-size: .85rem; margin: 0; }
+
+.log { list-style: none; margin: 14px 0 0; padding: 0; font-size: .9rem; color: var(--muted); }
+.log li { border-top: 1px dashed var(--line); padding: 6px 2px; font-variant-numeric: tabular-nums; }
+.log:empty { display: none; }
+
+.fc-list { list-style: none; margin: 0; padding: 0; }
+.fc-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  border-bottom: 1px dashed var(--line); padding: 8px 2px;
+}
+.total { font-weight: 700; margin: 12px 0 0; }
+
+.steps { padding-left: 20px; }
+.steps li { margin: 8px 0; }
+
+.disclaimer {
+  background: #fff7e6; border: 1px solid #f0d9a8; border-radius: 14px;
+  padding: 12px 16px; font-size: .85rem; color: #6b4e00; margin-bottom: 16px;
+}
+
+.app-footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 24px 16px; }

@@ -1,0 +1,15 @@
+{
+  "name": "hiwari",
+  "version": "0.1.0",
+  "description": "ヒワリ — 月払いを日割りで毎日よけて「きょう使えるお金」だけを表示する日次ファースト家計アプリ",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check apps/web/engine.mjs && node --check apps/web/store.mjs && node --check apps/web/app.js && node --check apps/web/sw.js",
+    "dev": "node tools/serve.mjs"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}
