@@ -15,7 +15,7 @@ import {
   dateKey,
   rollover,
 } from './engine.mjs';
-import { load, save, reset } from './store.mjs';
+import { load, save, reset, exportJson, importJson } from './store.mjs';
 
 let state = load();
 
@@ -169,6 +169,31 @@ $('#bill-add').addEventListener('click', () => {
   $('#bill-amount').value = '';
   $('#bill-due').value = '';
   commit();
+});
+
+$('#export-btn').addEventListener('click', () => {
+  const blob = new Blob([exportJson(state)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `hiwari-backup-${state.lastDate}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+$('#import-file').addEventListener('change', async (ev) => {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  if (!confirm('いまのデータを、ファイルの内容で置きかえます。よろしいですか?')) return;
+  const imported = importJson(await file.text());
+  const msg = $('#import-msg');
+  if (imported) {
+    state = imported;
+    msg.textContent = '✅ よみこみました';
+    commit();
+  } else {
+    msg.textContent = '⚠ このファイルはよみこめませんでした(データは変わっていません)';
+  }
 });
 
 $('#reset-btn').addEventListener('click', () => {

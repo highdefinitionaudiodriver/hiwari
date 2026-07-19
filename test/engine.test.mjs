@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   addBill,
   addDaysKey,
+  normalizeState,
   billDaily,
   payBill,
   removeBill,
@@ -228,4 +229,47 @@ test('log: 最大50件に丸められる', () => {
   let s = newState('2026-07-19');
   for (let i = 0; i < 60; i++) s = addIncome(s, 100);
   assert.equal(s.log.length, 50);
+});
+
+test('normalizeState: 正常なデータはそのまま通る', () => {
+  let s = newState('2026-07-19');
+  s = addFixedCost(s, '家賃', 34000);
+  s = addBill(s, '国保', 10000, '2026-07-22');
+  const n = normalizeState(JSON.parse(JSON.stringify(s)));
+  assert.deepEqual(n, s);
+});
+
+test('normalizeState: 旧バージョン(billsなし)は補完される', () => {
+  const old = { version: 1, fixedCosts: [], balance: 500, chargedToday: 0, lastDate: '2026-07-19', reservedToday: false, streak: 2, log: [] };
+  const n = normalizeState(old);
+  assert.deepEqual(n.bills, []);
+  assert.equal(n.balance, 500);
+  assert.equal(n.streak, 2);
+});
+
+test('normalizeState: 壊れたデータはnull', () => {
+  assert.equal(normalizeState(null), null);
+  assert.equal(normalizeState('文字列'), null);
+  assert.equal(normalizeState({}), null);
+  assert.equal(normalizeState({ fixedCosts: [], balance: 'abc', lastDate: '2026-07-19' }), null);
+  assert.equal(normalizeState({ fixedCosts: [], balance: 0, lastDate: '7月19日' }), null);
+});
+
+test('normalizeState: 不正な明細だけ間引かれる', () => {
+  const n = normalizeState({
+    fixedCosts: [
+      { id: 'a', name: '家賃', amount: 34000 },
+      { id: 'b', name: '不正', amount: -5 },
+      null,
+    ],
+    bills: [
+      { id: 'c', name: '国保', amount: 10000, dueDate: '2026-07-22', saved: 2500 },
+      { id: 'd', name: '期日なし', amount: 100, saved: 0 },
+    ],
+    balance: 0,
+    lastDate: '2026-07-19',
+  });
+  assert.equal(n.fixedCosts.length, 1);
+  assert.equal(n.bills.length, 1);
+  assert.equal(n.bills[0].chargedToday, 0); // 欠けたフィールドは補完
 });

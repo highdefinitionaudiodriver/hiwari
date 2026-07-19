@@ -1,0 +1,10 @@
+// Cloudflare Workers(静的アセット配信)設定。
+// デプロイ: npx wrangler deploy  →  https://hiwari.<account>.workers.dev
+// ※デプロイはユーザーの明示指示があるときのみ実行すること。
+{
+  "name": "hiwari",
+  "compatibility_date": "2026-07-01",
+  "assets": {
+    "directory": "./apps/web"
+  }
+}

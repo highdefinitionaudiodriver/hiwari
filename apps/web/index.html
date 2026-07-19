@@ -111,6 +111,16 @@
         <button id="bill-add" class="btn btn--primary">追加する</button>
         <ul id="bill-list" class="fc-list"></ul>
       </div>
+      <div class="card">
+        <h2>データのひきつぎ</h2>
+        <p class="hint">機種変更やブラウザの掃除でデータが消えないよう、ファイルに保存できます。データはこの端末とファイルの中だけにあり、外部には送られません。</p>
+        <button id="export-btn" class="btn btn--ghost">💾 ファイルに保存(エクスポート)</button>
+        <div class="field">
+          <label for="import-file">保存したファイルをよみこむ(インポート)</label>
+          <input id="import-file" type="file" accept=".json,application/json" />
+        </div>
+        <p class="hint" id="import-msg" aria-live="polite"></p>
+      </div>
       <div class="card card--danger">
         <h2>データを消す</h2>
         <p class="hint">この端末に保存されたヒワリのデータをすべて消します。もとにもどせません。</p>

@@ -218,3 +218,39 @@ export function summarize(state) {
 function pushLog(state, entry) {
   return [{ date: state.lastDate, ...entry }].concat(state.log).slice(0, 50);
 }
+
+/**
+ * 保存データ・インポートデータの検証と補完。壊れていればnull。
+ * 旧バージョン(billsなし)の保存データもここで補完する。
+ */
+export function normalizeState(obj) {
+  if (!obj || typeof obj !== 'object') return null;
+  if (!Array.isArray(obj.fixedCosts)) return null;
+  if (!Number.isFinite(obj.balance)) return null;
+  if (typeof obj.lastDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(obj.lastDate)) return null;
+  return {
+    version: 1,
+    fixedCosts: obj.fixedCosts.filter(
+      (c) => c && typeof c.id === 'string' && typeof c.name === 'string' && Number.isFinite(c.amount) && c.amount > 0
+    ),
+    bills: (Array.isArray(obj.bills) ? obj.bills : [])
+      .filter(
+        (b) =>
+          b &&
+          typeof b.id === 'string' &&
+          typeof b.name === 'string' &&
+          Number.isFinite(b.amount) &&
+          b.amount > 0 &&
+          typeof b.dueDate === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(b.dueDate) &&
+          Number.isFinite(b.saved)
+      )
+      .map((b) => ({ ...b, chargedToday: Number.isFinite(b.chargedToday) ? b.chargedToday : 0 })),
+    balance: obj.balance,
+    chargedToday: Number.isFinite(obj.chargedToday) ? obj.chargedToday : 0,
+    lastDate: obj.lastDate,
+    reservedToday: !!obj.reservedToday,
+    streak: Number.isFinite(obj.streak) ? obj.streak : 0,
+    log: Array.isArray(obj.log) ? obj.log.slice(0, 50) : [],
+  };
+}
